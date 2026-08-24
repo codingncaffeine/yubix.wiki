@@ -17,6 +17,16 @@ Only if that second touch succeeds is the credential promoted into the real mapp
 
 In demo mode with no real key plugged in, enrollment and verification are simulated instantly with no touch steps, so you can see the flow end to end. Plug in a real key and refresh to exercise the real flow instead — your real key against real PAM, with only the resulting files kept inside the sandbox.
 
+## Removing a key
+
+Each enrolled key has its own **Remove…** button next to its nickname in the Enrolled keys card. Clicking it asks for confirmation first, since the key stops working immediately, everywhere, for that user once you confirm.
+
+Removal goes through the same backed-up transaction engine as everything else — `/etc/u2f_mappings` is rewritten to drop that one credential (see [What Yubix Changes](What-Yubix-Changes)) — so it's undoable from a terminal with `sudo yubix-restore --last`, the same as reverting an apply.
+
+- Any other enrolled keys, yours or another user's, keep working untouched.
+- If it's the **last** key enrolled for that user, every surface simply falls back to password for them — the same `nouserok` behavior that makes rollout safe in the first place also means removal can never lock anyone out, even on a surface set to Password + touch (2FA).
+- If a key is mid-enrollment (staged, not yet self-tested), Yubix won't let you remove anything until that enrollment is finished or discarded via Restore Defaults — see [Safety Design](Safety-Design) for why enrollment stays staged until it passes.
+
 ## Choosing surfaces and modes
 
 Three surfaces, each with its own dropdown and status badge:
@@ -25,7 +35,7 @@ Three surfaces, each with its own dropdown and status badge:
 |---|---|
 | **Sudo & admin prompts** | Terminal `sudo`, `pkexec`/`run0`, and System Settings authorization dialogs (all authenticate through polkit) |
 | **Lock screen** | Unlocking your Plasma session |
-| **Login screen** | The Plasma login manager — select your user, press Enter on the empty password box, then touch your key |
+| **Login screen** | Your login screen — Plasma Login Manager or SDDM, whichever is active (see [Getting Started](Getting-Started)) — select your user, press Enter on the empty password box, then touch your key |
 
 Each surface offers up to two ways to turn it on:
 
@@ -62,4 +72,5 @@ The Activity card at the bottom logs every status refresh, enrollment, apply, an
 ## See also
 
 - [Safety Design](Safety-Design) — the full pipeline behind Apply, and how to recover from outside the GUI if something goes wrong
+- [What Yubix Changes](What-Yubix-Changes) — exactly which files enrolling, applying, and removing a key touch
 - [Architecture](Architecture) — what's actually happening under the hood

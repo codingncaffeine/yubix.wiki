@@ -64,6 +64,17 @@ This builds both the app and the helper and installs everything real mode needs:
 
 Then launch **Yubix** from your application menu. Read-only status checks need no authentication; any actual change (enrolling a key, applying a surface) prompts through polkit.
 
+### Login screen support: Plasma Login Manager or SDDM
+
+The "Login screen" surface doesn't assume one display manager — Yubix reads the `/etc/systemd/system/display-manager.service` symlink (the same mechanism systemd itself uses to start your display manager) and targets whichever one is actually active:
+
+- **Plasma Login Manager** (`plasmalogin.service`) — CachyOS's default.
+- **SDDM** (`sddm.service`) — the default on plain Arch + KDE and several other distros.
+
+So Yubix works on both without any configuration on your part. If your display manager is something else, the login-screen surface shows as unavailable and the Activity log says so explicitly, rather than silently doing nothing — sudo/admin prompts and the lock screen are unaffected either way, since only the login-screen surface depends on which display manager you run.
+
+If you switch display managers later (say, SDDM to Plasma Login Manager) after having turned the login surface on, Yubix notices the old one's PAM file still carries a Yubix line that's no longer in use and flags it in the Activity log. **Restore Defaults** always cleans up every login-screen service it knows about, not just the currently active one, so a display-manager switch can never strand a stale line behind — see [What Yubix Changes](What-Yubix-Changes) for exactly which file that means in your case.
+
 ## Next
 
 - [Using Yubix](Using-Yubix) — walk through enrolling a key and turning on surfaces
