@@ -26,6 +26,8 @@ auth sufficient pam_u2f.so authfile=/etc/u2f_mappings origin=pam://linux-login a
 
 `sufficient` for *touch instead of password*, `required` for *password + touch (2FA)*. Both modes insert the line **before** the service's `auth include`/`auth substack` line, not after — a `sufficient` entry inside the included stack could otherwise let a plain password short-circuit past a `required` second factor if the Yubix line came after the include. Inserting first means nothing downstream of it can bypass what Yubix just added, in either mode.
 
+For the full file-by-file inventory — every path Yubix reads or writes, and an explanation of every option on this line — see [What Yubix Changes](What-Yubix-Changes).
+
 Two options are always set regardless of mode: `nouserok` (a user with no enrolled key falls through to password-only rather than being denied outright, which is what makes per-user rollout safe) and `nodetect` (skips pam_u2f's pre-flight credential probe, which many YubiKey firmwares can't answer silently — without it, the key sits dark waiting for an unprompted "wake-up" touch before the real, blinking one).
 
 The origin/appid is pinned to a fixed literal (`pam://linux-login`) rather than left at pam_u2f's hostname-derived default, because that default is recomputed at every authentication — a hostname change would otherwise silently break every enrolled credential.
@@ -45,5 +47,6 @@ Setting `YUBIX_ROOT=<dir>` re-roots every path the app and helper touch into tha
 ## See also
 
 - [Safety Design](Safety-Design) — the transactional apply pipeline built on top of `Yubix.Core`
+- [What Yubix Changes](What-Yubix-Changes) — the exact file-by-file inventory of every read and write
 - [Surviving OS Updates](Surviving-OS-Updates) — how the pacman hook and drift checks fit in
 - [Using Yubix](Using-Yubix) — what all of this looks like from the GUI

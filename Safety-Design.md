@@ -21,6 +21,8 @@ Turning on a surface changes real PAM files, and it does so in a strict order so
 
 A crash before step 2 leaves the real files completely untouched. A crash after step 2 leaves an armed failsafe that step 6 below will find and replay. There's no window where a half-written change can go unaccounted for.
 
+(For exactly which files this means, per surface, see [What Yubix Changes](What-Yubix-Changes).)
+
 **4. Countdown auto-revert.**
 The instant an apply completes, the app shows a "Keep these settings?" dialog with a **90-second countdown** and no default confirmation — you have to actively click Keep. This is your chance to test the change for real before committing to it. If the countdown reaches zero with nothing confirmed, the helper reverts everything on its own.
 
@@ -54,5 +56,6 @@ yubix-restore <manifest.txt>    # replay one specific backup manifest by path
 
 ## See also
 
+- [What Yubix Changes](What-Yubix-Changes) — the exact files backed up, created, edited, and left alone
 - [Surviving OS Updates](Surviving-OS-Updates) — the same philosophy applied to pacman/Plasma updates, a different kind of hazard than an apply gone wrong
 - [Architecture](Architecture) — the PAM strategy and components these steps run inside of

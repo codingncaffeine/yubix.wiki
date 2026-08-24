@@ -4,6 +4,7 @@
 - [Getting Started](Getting-Started)
 - [Using Yubix](Using-Yubix)
 - [Safety Design](Safety-Design)
+- [What Yubix Changes](What-Yubix-Changes)
 - [Surviving OS Updates](Surviving-OS-Updates)
 - [Architecture](Architecture)
 
