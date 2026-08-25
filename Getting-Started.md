@@ -42,9 +42,16 @@ If you'd rather drive the pieces yourself instead of using the launcher script:
 
 ```sh
 export YUBIX_ROOT=$HOME/yubix-fakeroot
-mkdir -p $YUBIX_ROOT/etc/pam.d $YUBIX_ROOT/usr/lib/pam.d $YUBIX_ROOT/var/lib/yubix
-cp /etc/pam.d/sudo $YUBIX_ROOT/etc/pam.d/
-cp /usr/lib/pam.d/{polkit-1,kde,plasmalogin} $YUBIX_ROOT/usr/lib/pam.d/
+mkdir -p $YUBIX_ROOT/etc/pam.d $YUBIX_ROOT/usr/lib/pam.d $YUBIX_ROOT/var/lib/yubix \
+         $YUBIX_ROOT/etc/systemd/system
+# copy each service from whichever directory your distro really keeps it in
+for f in sudo polkit-1 kde plasmalogin sddm lightdm; do
+    cp "/etc/pam.d/$f"     "$YUBIX_ROOT/etc/pam.d/"     2>/dev/null
+    cp "/usr/lib/pam.d/$f" "$YUBIX_ROOT/usr/lib/pam.d/" 2>/dev/null
+done
+# the login surface follows the display-manager alias
+ln -s "$(readlink /etc/systemd/system/display-manager.service)" \
+      "$YUBIX_ROOT/etc/systemd/system/display-manager.service"
 dotnet run --project src/Yubix.Helper &   # helper on the session bus
 dotnet run --project src/Yubix.App        # the app, talking to it
 ```
@@ -64,19 +71,21 @@ This builds both the app and the helper and installs everything real mode needs:
 
 Then launch **Yubix** from your application menu. Read-only status checks need no authentication; any actual change (enrolling a key, applying a surface) prompts through polkit.
 
-### Login screen support: Plasma Login Manager or SDDM
+### Login screen support: Plasma Login Manager, SDDM or LightDM
 
 The "Login screen" surface doesn't assume one display manager — Yubix reads the `/etc/systemd/system/display-manager.service` symlink (the same mechanism systemd itself uses to start your display manager) and targets whichever one is actually active:
 
 - **Plasma Login Manager** (`plasmalogin.service`) — CachyOS's default.
-- **SDDM** (`sddm.service`) — the default on plain Arch + KDE and several other distros.
+- **SDDM** (`sddm.service`) — the default on plain Arch + KDE, EndeavourOS's KDE edition, and several other distros.
+- **LightDM** (`lightdm.service`) — the default on EndeavourOS's Xfce4, i3, Budgie, Cinnamon and MATE editions.
 
-So Yubix works on both without any configuration on your part. If your display manager is something else, the login-screen surface shows as unavailable and the Activity log says so explicitly, rather than silently doing nothing — sudo/admin prompts and the lock screen are unaffected either way, since only the login-screen surface depends on which display manager you run.
+So Yubix works on all three without any configuration on your part — and without ever checking which distro you're on, which is explained in [Distro Support](Distro-Support). If your display manager is something else, the login-screen surface shows as unavailable and the Activity log says so explicitly, rather than silently doing nothing — sudo/admin prompts and the lock screen are unaffected either way, since only the login-screen surface depends on which display manager you run.
 
 If you switch display managers later (say, SDDM to Plasma Login Manager) after having turned the login surface on, Yubix notices the old one's PAM file still carries a Yubix line that's no longer in use and flags it in the Activity log. **Restore Defaults** always cleans up every login-screen service it knows about, not just the currently active one, so a display-manager switch can never strand a stale line behind — see [What Yubix Changes](What-Yubix-Changes) for exactly which file that means in your case.
 
 ## Next
 
+- [Distro Support](Distro-Support) — how Yubix works out your system's PAM layout, and which distros are confirmed
 - [Using Yubix](Using-Yubix) — walk through enrolling a key and turning on surfaces
 - [Safety Design](Safety-Design) — what protects you if something goes wrong
 - The test suite runs from the repo root with `dotnet test`

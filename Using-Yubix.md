@@ -35,7 +35,7 @@ Three surfaces, each with its own dropdown and status badge:
 |---|---|
 | **Sudo & admin prompts** | Terminal `sudo`, `pkexec`/`run0`, and System Settings authorization dialogs (all authenticate through polkit) |
 | **Lock screen** | Unlocking your Plasma session |
-| **Login screen** | Your login screen — Plasma Login Manager or SDDM, whichever is active (see [Getting Started](Getting-Started)) — select your user, press Enter on the empty password box, then touch your key |
+| **Login screen** | Your login screen — Plasma Login Manager, SDDM or LightDM, whichever is active (see [Distro Support](Distro-Support)) — select your user, press Enter on the empty password box, then touch your key |
 
 Each surface offers up to two ways to turn it on:
 

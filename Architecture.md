@@ -4,7 +4,7 @@
 
 | Component | What it is |
 |---|---|
-| `yubix` | The Avalonia UI (.NET) desktop app — dark graphite + CachyOS teal. Runs unprivileged as your user; the only file it ever writes directly is your own `kscreenlockerrc`. Talks to the helper over D-Bus. |
+| `yubix` | The Avalonia UI (.NET) desktop app — dark graphite + teal. Runs unprivileged as your user; the only file it ever writes directly is your own `kscreenlockerrc`. Talks to the helper over D-Bus. |
 | `yubix-helper` | A root D-Bus service, `io.github.codingncaffeine.yubix`, D-Bus-activated on demand (`yubix-helper.service`). Owns every `/etc` write, key enrollment, PAM self-tests, backups, and the countdown/revert deadline. Every state-changing method is gated by a single polkit action, `io.github.codingncaffeine.yubix.manage` (`auth_admin`, cached while the session stays active). |
 | `Yubix.Core` | The shared library behind the helper: the PAM line generator/parser, the transaction/backup engine, mapping-file handling, and drift detection. Fully unit-tested independent of root or a real system. |
 | `yubix-restore` | A dependency-free POSIX `sh` script that replays backup manifests or strips Yubix's PAM lines — usable from a TTY or emergency shell. See [Safety Design](Safety-Design). |
@@ -12,11 +12,11 @@
 
 ## PAM strategy
 
-Yubix uses two different techniques depending on how a given service is packaged, and never touches `system-auth` under either one.
+Yubix uses two different techniques, chosen per service by where that service's PAM file actually lives on your machine — never by which distro it is. Neither one touches `system-auth`. See [Distro Support](Distro-Support) for how that resolution works.
 
-**Override files** (lock screen, login screen, polkit prompts). Services like `polkit-1`, `kde` (or `kde-u2f` on Plasma ≥6.8), and `plasmalogin` ship their real definitions in `/usr/lib/pam.d/`. Linux-PAM's own rule is that a file of the same name in `/etc/pam.d/` fully shadows the vendor file — no merging. So Yubix never edits anything that exists; it *creates* an override file in `/etc/pam.d/` (a copy of the vendor file plus one line), and reverting is just deleting it. `systemd-run0` and `pkexec` both authenticate through `polkit-1`, so covering polkit covers them for free.
+**Override files** — when the service is defined only in `/usr/lib/pam.d/`. `polkit-1`, `kde` (or `kde-u2f` on Plasma ≥6.8), and on some distros the login service ship their real definitions there. Linux-PAM's own rule is that a file of the same name in `/etc/pam.d/` fully shadows the vendor file — no merging. So Yubix never edits anything that exists; it *creates* an override file in `/etc/pam.d/` (a copy of the vendor file plus one line), and reverting is just deleting it. `systemd-run0` and `pkexec` both authenticate through `polkit-1`, so covering polkit covers them for free.
 
-**An in-place marked line** (`sudo` only). `sudo`, `su`, and `login` ship their PAM files directly in `/etc/pam.d/`, with no vendor copy to shadow. For `sudo`, Yubix inserts a single tagged line rather than replacing the file — the same idiom CachyOS's own `chwd` uses for its fingerprint-sudo feature. `su` and `login` (TTY) are never touched by any surface or mode.
+**An in-place marked line** — when the package ships the file in `/etc/pam.d/` itself, so there is nothing to shadow. `sudo` is always in this category; the login service is too on distros that ship it there (`sddm` and `lightdm` typically are, `plasmalogin` typically isn't). Yubix inserts a single tagged line rather than replacing the file — the same idiom CachyOS's own `chwd` uses for its fingerprint-sudo feature — and reverting strips just that line, leaving the rest byte-identical. `su` and `login` (TTY) ship this way too and are deliberately never touched by any surface or mode, which is what keeps Ctrl+Alt+F3 a guaranteed way back in.
 
 **The line itself.** Every line Yubix writes ends in the literal marker `# yubix`, which is how it finds, replaces, and cleanly strips its own lines idempotently — without ever matching a user's own comment that happens to mention the same words:
 
@@ -50,3 +50,4 @@ Setting `YUBIX_ROOT=<dir>` re-roots every path the app and helper touch into tha
 - [What Yubix Changes](What-Yubix-Changes) — the exact file-by-file inventory of every read and write
 - [Surviving OS Updates](Surviving-OS-Updates) — how the pacman hook and drift checks fit in
 - [Using Yubix](Using-Yubix) — what all of this looks like from the GUI
+- [Distro Support](Distro-Support) — how the layout above is resolved at runtime, with no distro check
